@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Majesty Athletics — Client Dashboard</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Majesty" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #0f172a;
+      --accent-2: #2563eb;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card); border-bottom: 1px solid var(--line);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { font-weight: 800; letter-spacing: .04em; font-size: 14px; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .pill {
+      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      background: #eef2ff; color: var(--accent-2); border: 1px solid #c7d2fe;
+    }
+    .pill.warn { background: #fffbeb; color: var(--warn); border-color: #fde68a; }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 14px; }
+    .preview-bar {
+      display: none; gap: 6px; flex-wrap: wrap; align-items: center;
+      background: #fffbeb; border: 1px solid #fde68a; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .preview-bar.show { display: flex; }
+    .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .day-btn {
+      border: 1px solid var(--line); background: var(--card); border-radius: 10px;
+      padding: 8px 4px; text-align: center; cursor: pointer; font-size: 12px;
+    }
+    .day-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .day-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .staple-tally {
+      margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #f8fafc;
+      font-size: 12px; color: var(--ink); font-weight: 600;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px;
+      font-size: 14px; background: #fff; color: var(--ink);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    button {
+      border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 14px;
+      cursor: pointer; background: var(--accent); color: #fff;
+    }
+    button.secondary { background: #e2e8f0; color: var(--ink); }
+    button.ghost { background: transparent; color: var(--accent-2); border: 1px solid #cbd5e1; padding: 6px 10px; font-size: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+      background: #fff; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
+    .chip.ok.active { background: var(--ok); border-color: var(--ok); }
+    .conditional { display: none; background: #f8fafc; border-left: 3px solid var(--accent-2); padding: 10px; border-radius: 8px; margin-top: 8px; }
+    .conditional.show { display: block; }
+    .hidden { display: none !important; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: var(--card); border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .nav button {
+      background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px;
+    }
+    .nav button.active { color: var(--accent); background: #f1f5f9; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.6); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 520px; max-height: 88vh; overflow: auto; }
+    .file-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .viewer-frame { width: 100%; height: 62vh; border: 0; border-radius: 10px; background: #0f172a; }
+    .viewer-img { width: 100%; max-height: 65vh; object-fit: contain; border-radius: 10px; background: #f8fafc; }
+    svg.chart { width: 100%; height: 150px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">MAJESTY ATHLETICS</div>
+      <div class="sub" id="headerSub">Loading client…</div>
+    </div>
+    <div class="row">
+      <span class="pill" id="syncPill">Ready</span>
+      <button class="ghost" id="openVaultBtn" type="button">Vault</button>
+      <button class="ghost" id="lockBtn" type="button">PIN</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="preview-bar" id="previewBar">
+      <strong>Preview Mode (?preview=1):</strong>
+      <button type="button" class="chip" data-type="youth">Youth Athlete</button>
+      <button type="button" class="chip" data-type="adult_athlete">Adult Athlete</button>
+      <button type="button" class="chip" data-type="gen_pop">General Fitness</button>
+    </div>
+
+    <!-- TODAY -->
+    <section id="tab-today" class="tab-panel">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h3 style="margin:0;">This Week</h3>
+          <button type="button" class="ghost" id="backToTodayBtn">Back to Today</button>
+        </div>
+        <div class="week-strip" id="weekStrip"></div>
+        <div class="staple-tally" id="stapleTally">This Week: 0 Lifts · 0 Cardio · 0 Mobility</div>
+        <div class="sub" id="editingBanner" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Log My Day</h3>
+        <div class="grid-2">
+          <div id="weightWrap">
+            <label for="dailyWeight">Body Weight (lbs)</label>
+            <input id="dailyWeight" type="number" step="0.1" />
+          </div>
+          <div>
+            <label for="dailySteps">Steps</label>
+            <input id="dailySteps" type="number" />
+          </div>
+          <div>
+            <label for="dailySleep">Sleep (hrs)</label>
+            <input id="dailySleep" type="number" step="0.5" />
+          </div>
+          <div>
+            <label for="dailyEnergy">Energy (1–10)</label>
+            <input id="dailyEnergy" type="number" min="1" max="10" />
+          </div>
+          <div id="macrosWrap">
+            <label for="dailyProtein">Protein (g)</label>
+            <input id="dailyProtein" type="number" />
+          </div>
+          <div>
+            <label for="dailyWater">Water (oz)</label>
+            <input id="dailyWater" type="number" />
+          </div>
+        </div>
+
+        <!-- DAILY STAPLES (Trained, Cardio, Mobility) -->
+        <div style="margin-top:12px;">
+          <label>Daily Staples (tap to toggle done)</label>
+          <div class="row">
+            <button type="button" class="chip ok" id="toggleTrained">Trained</button>
+            <button type="button" class="chip ok" id="toggleCardio">Cardio</button>
+            <button type="button" class="chip ok" id="toggleMobility">Mobility</button>
+          </div>
+        </div>
+        <div class="conditional" id="cardioDetails">
+          <div class="grid-2">
+            <div>
+              <label for="dailyCardioMin">Cardio Minutes (optional)</label>
+              <input id="dailyCardioMin" type="number" placeholder="e.g., 25" />
+            </div>
+            <div>
+              <label for="dailyCardioType">Type</label>
+              <select id="dailyCardioType">
+                <option value="">—</option>
+                <option value="Zone 2">Zone 2</option>
+                <option value="Intervals">Intervals</option>
+                <option value="Conditioning">Conditioning</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="youthHabitsWrap" class="hidden" style="margin-top:10px;">
+          <label>Youth Fueling Habits</label>
+          <div class="row" id="youthHabitChips">
+            <button type="button" class="chip" data-habit="breakfast">Breakfast</button>
+            <button type="button" class="chip" data-habit="protein">Protein</button>
+            <button type="button" class="chip" data-habit="hydration">Hydration</button>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <label for="dailyNotes">Notes</label>
+          <textarea id="dailyNotes"></textarea>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="saveDailyBtn">Save Day</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRAIN -->
+    <section id="tab-train" class="tab-panel hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h3 style="margin:0;">Session Readiness</h3>
+          <a id="trainerizeLink" href="https://www.trainerize.com/" target="_blank" rel="noopener" class="sub">Open Trainerize ↗</a>
+        </div>
+        <div class="row" id="readinessChips">
+          <button type="button" class="chip active" data-r="Fresh">Fresh</button>
+          <button type="button" class="chip" data-r="Normal">Normal</button>
+          <button type="button" class="chip" data-r="Heavy Legs">Heavy Legs</button>
+          <button type="button" class="chip" data-r="Post-Game/Comp">Post-Game/Comp</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Primary Lift Logger</h3>
+        <div class="grid-2">
+          <div>
+            <label for="liftSelect">Primary Lift</label>
+            <select id="liftSelect"></select>
+          </div>
+          <div>
+            <label for="liftWeight">Weight (lbs)</label>
+            <input id="liftWeight" type="number" step="2.5" />
+          </div>
+          <div>
+            <label for="liftReps">Reps</label>
+            <input id="liftReps" type="number" />
+          </div>
+          <div>
+            <label for="liftRpe">RPE (1–10)</label>
+            <input id="liftRpe" type="number" step="0.5" min="1" max="10" />
+          </div>
+        </div>
+        <div class="sub" id="est1rmPreview" style="margin-top:8px;">Est. 1RM: —</div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="saveLiftBtn">Log Lift</button>
+        </div>
+      </div>
+
+      <!-- ATHLETE TESTING QUICK-LOG (logs to TESTING tab) -->
+      <div class="card" id="testingCard">
+        <h3>Athlete Testing Quick-Log</h3>
+        <div class="grid-2">
+          <div>
+            <label for="testSelect">Test</label>
+            <select id="testSelect">
+              <option value="Vertical Jump|in">Vertical Jump (in)</option>
+              <option value="10-yd Sprint|s">10-yd Sprint (s)</option>
+              <option value="Broad Jump|in">Broad Jump (in)</option>
+              <option value="Grip Strength|lbs">Grip Strength (lbs)</option>
+              <option value="Custom|">Custom Test</option>
+            </select>
+          </div>
+          <div>
+            <label for="testResult">Result</label>
+            <input id="testResult" type="number" step="0.01" placeholder="e.g., 28.5" />
+          </div>
+        </div>
+        <div style="margin-top:8px;">
+          <label for="testNotes">Notes (optional)</label>
+          <input id="testNotes" type="text" placeholder="Surface, footwear, etc." />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="saveTestBtn">Log Test Result</button>
+        </div>
+        <div id="recentTestsList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- CHECK-IN -->
+    <section id="tab-checkin" class="tab-panel hidden">
+      <div class="card">
+        <h3>Weekly Check-In</h3>
+        <div class="grid-2">
+          <div>
+            <label for="ciAdherence">Adherence (%)</label>
+            <input id="ciAdherence" type="number" min="0" max="100" value="90" />
+          </div>
+          <div>
+            <label for="ciStress">Stress (1–10)</label>
+            <input id="ciStress" type="number" min="1" max="10" value="4" />
+          </div>
+          <div>
+            <label for="ciSleep">Avg Sleep (hrs)</label>
+            <input id="ciSleep" type="number" step="0.5" value="7.5" />
+          </div>
+          <div>
+            <label for="ciEnergy">Energy (1–10)</label>
+            <input id="ciEnergy" type="number" min="1" max="10" value="8" />
+          </div>
+        </div>
+
+        <div class="conditional" id="condAdherence">
+          <label for="ciAdherenceReason">Adherence was under 80% — what got in the way?</label>
+          <input id="ciAdherenceReason" type="text" />
+        </div>
+        <div class="conditional" id="condStress">
+          <label for="ciStressSource">Stress is 7+ — what’s the main stressor?</label>
+          <input id="ciStressSource" type="text" />
+        </div>
+        <div class="conditional" id="condSleep">
+          <label for="ciSleepGoal">Sleep is ≤ 5 hrs — one wind-down habit for this week?</label>
+          <input id="ciSleepGoal" type="text" />
+        </div>
+
+        <div id="photoUploadWrap" style="margin-top:10px;">
+          <label for="ciPhoto">Progress Photo (optional)</label>
+          <input id="ciPhoto" type="file" accept="image/*" />
+        </div>
+
+        <div style="margin-top:10px;">
+          <label for="ciWin">Biggest Win</label>
+          <input id="ciWin" type="text" />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="saveCheckInBtn">Submit Check-In</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Latest Coach Feedback</h3>
+        <div id="coachFeedbackBox" class="sub">No feedback posted yet.</div>
+      </div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section id="tab-progress" class="tab-panel hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h3 style="margin:0;">Body & Recovery Trend</h3>
+          <select id="chart1Metric" style="width:auto;">
+            <option value="weight_lbs">Body Weight (lbs)</option>
+            <option value="sleep_hrs">Sleep (hrs)</option>
+            <option value="energy">Energy (1–10)</option>
+          </select>
+        </div>
+        <svg class="chart" id="chart1Svg" viewBox="0 0 600 150"></svg>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h3 style="margin:0;">Training Trend</h3>
+          <select id="chart2Metric" style="width:auto;">
+            <option value="est_1rm">Est. 1RM (lbs)</option>
+            <option value="volume_load">Top-Set Volume</option>
+            <option value="rpe">Session RPE</option>
+          </select>
+        </div>
+        <svg class="chart" id="chart2Svg" viewBox="0 0 600 150"></svg>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav" id="bottomNav">
+    <button type="button" class="active" data-tab="today"><span>📅</span><span>TODAY</span></button>
+    <button type="button" data-tab="train"><span>🏋️</span><span>TRAIN</span></button>
+    <button type="button" data-tab="checkin"><span>✅</span><span>CHECK-IN</span></button>
+    <button type="button" data-tab="progress"><span>📈</span><span>PROGRESS</span></button>
+  </nav>
+
+  <!-- PIN MODAL -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <h3 style="margin-top:0;">Enter Client PIN</h3>
+      <div class="row" style="margin-bottom:8px;">
+        <input id="pinClientId" type="text" placeholder="client_id (e.g., craig94x)" />
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="pinCode" type="password" inputmode="numeric" placeholder="4-digit PIN" />
+      </div>
+      <div class="row">
+        <button type="button" id="pinSubmitBtn">Unlock</button>
+        <button type="button" class="secondary" id="demoModeBtn">Use Demo Preview</button>
+      </div>
+      <div class="sub" id="pinError" style="color:var(--bad); margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- DRIVE VAULT MODAL -->
+  <div class="modal-backdrop" id="vaultModal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 style="margin:0;">Drive Vault & Guides</h3>
+        <button type="button" class="ghost" id="closeVaultBtn">Close</button>
+      </div>
+      <div class="sub" style="margin-bottom:6px;"><strong>Start Here Guides</strong></div>
+      <div id="defaultResourcesList" style="margin-bottom:14px;"></div>
+      <div class="sub" style="margin-bottom:6px;"><strong>Your Drive Files</strong></div>
+      <div id="vaultList"></div>
+    </div>
+  </div>
+
+  <!-- IN-APP MEDIA VIEWER MODAL (PDF / Image / YouTube) -->
+  <div class="modal-backdrop" id="viewerModal">
+    <div class="modal" style="max-width:680px;">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 id="viewerTitle" style="margin:0;">Preview</h3>
+        <button type="button" class="ghost" id="closeViewerBtn">Close</button>
+      </div>
+      <div id="viewerBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxx3FNc04kqSyQH2xYvWgBBzb1Mhk8xaSB2cYvmfAZMPVkc56IWf2zbsXbahHqRKKaRnQ/exec';
+
+    // Replace these URLs with your real Onboarding PDF, Posing Guide Image, or YouTube video IDs
+    const DEFAULT_RESOURCES = [
+      { title: 'How to Use Majesty Athletics (Video)', type: 'youtube', youtubeId: 'dQw4w9WgXcQ' },
+      { title: 'Progress Photo Guide (Image)', type: 'image', url: 'https://placehold.co/800x1000?text=Progress+Photo+Guide' },
+      { title: 'Client Onboarding PDF', type: 'pdf', url: 'https://drive.google.com/file/d/YOUR_FILE_ID/preview' }
+    ];
+
+    const params = new URLSearchParams(location.search);
+    const IS_PREVIEW = params.get('preview') === '1';
+
+    const state = {
+      clientId: params.get('id') || localStorage.getItem('ma_client_id') || '',
+      pin: sessionStorage.getItem('ma_pin') || '',
+      demo: false,
+      clientType: 'adult_athlete',
+      clientName: 'Demo Athlete',
+      targets: {},
+      primaryLifts: ['Back Squat', 'Incline DB Press', 'RDL', 'Weighted Pull-Up'],
+      dailyLog: [],
+      liftsLog: [],
+      testingLog: [],
+      checkIns: [],
+      vaultFiles: [],
+      selectedDate: toISO(new Date()),
+      readiness: 'Fresh',
+      trained: false,
+      cardioDone: false,
+      mobilityDone: false,
+      youthHabits: new Set()
+    };
+
+    function toISO(d) {
+      const dt = new Date(d);
+      dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
+      return dt.toISOString().slice(0, 10);
+    }
+    function offsetISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return toISO(d);
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function setSyncPill(text, warn) {
+      const el = document.getElementById('syncPill');
+      el.textContent = text;
+      el.classList.toggle('warn', !!warn);
+    }
+
+    const API = {
+      async load() {
+        if (state.demo || !state.clientId || !state.pin) return loadDemo();
+        const url = `${EXEC_URL}?id=${encodeURIComponent(state.clientId)}&pin=${encodeURIComponent(state.pin)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Auth failed');
+        return json;
+      },
+      async post(action, data) {
+        const payload = { id: state.clientId, pin: state.pin, action, data };
+        if (state.demo || !state.clientId || !state.pin) return { ok: true, demo: true };
+        try {
+          setSyncPill('Syncing…', true);
+          const res = await fetch(EXEC_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error);
+          setSyncPill('Live Sync', false);
+          return json;
+        } catch (e) {
+          const q = JSON.parse(localStorage.getItem('ma_queue') || '[]');
+          q.push(payload);
+          localStorage.setItem('ma_queue', JSON.stringify(q));
+          setSyncPill('Queued Offline', true);
+          return { ok: false, queued: true };
+        }
+      }
+    };
+
+    function loadDemo() {
+      state.demo = true;
+      return {
+        ok: true,
+        client: { id: 'demo', name: 'Alex Rivera', clientType: state.clientType },
+        targets: { phase_name: 'Block 2 – Strength & Readiness', trainerize_url: 'https://www.trainerize.com/', show_testing: 'true' },
+        primaryLifts: ['Back Squat', 'Incline DB Press', 'RDL', 'Weighted Pull-Up'],
+        dailyLog: [
+          { date: offsetISO(-2), weight_lbs: 184.2, steps: 9200, sleep_hrs: 7.5, energy: 8, protein_g: 180, water_oz: 105, trained: true, cardio_done: true, cardio_min: 25, cardio_type: 'Zone 2', mobility_done: true },
+          { date: offsetISO(-1), weight_lbs: 183.8, steps: 10400, sleep_hrs: 8, energy: 9, protein_g: 188, water_oz: 115, trained: true, cardio_done: false, mobility_done: true },
+          { date: toISO(new Date()), weight_lbs: 183.5, steps: 7800, sleep_hrs: 7, energy: 7, protein_g: 170, water_oz: 90, trained: false, cardio_done: false, mobility_done: false }
+        ],
+        liftsLog: [
+          { date: offsetISO(-3), lift_name: 'Back Squat', readiness: 'Fresh', weight_lbs: 275, reps: 5, rpe: 8, est_1rm: 321, volume_load: 1375 },
+          { date: offsetISO(-1), lift_name: 'Back Squat', readiness: 'Normal', weight_lbs: 285, reps: 5, rpe: 8.5, est_1rm: 333, volume_load: 1425 }
+        ],
+        testingLog: [
+          { date: offsetISO(-7), test_name: 'Vertical Jump', result: 28.5, unit: 'in', notes: 'Turf' }
+        ],
+        checkIns: [{ coach_feedback: 'Great consistency this week—keep Zone 2 cardio & mobility rolling.' }],
+        vaultFiles: []
+      };
+    }
+
+    function applyPayload(data) {
+      state.clientName = data.client?.name || 'Athlete';
+      state.clientType = (data.client?.clientType || state.clientType || 'gen_pop').toLowerCase();
+      state.targets = data.targets || {};
+      state.primaryLifts = data.primaryLifts?.length ? data.primaryLifts : state.primaryLifts;
+      state.dailyLog = data.dailyLog || [];
+      state.liftsLog = data.liftsLog || [];
+      state.testingLog = data.testingLog || [];
+      state.checkIns = data.checkIns || [];
+      state.vaultFiles = data.vaultFiles || [];
+
+      document.getElementById('headerSub').textContent = `${state.clientName} · ${state.targets.phase_name || state.clientType}`;
+      if (state.targets.trainerize_url) document.getElementById('trainerizeLink').href = state.targets.trainerize_url;
+
+      const isYouth = state.clientType === 'youth';
+      document.getElementById('weightWrap').classList.toggle('hidden', isYouth);
+      document.getElementById('macrosWrap').classList.toggle('hidden', isYouth);
+      document.getElementById('youthHabitsWrap').classList.toggle('hidden', !isYouth);
+      document.getElementById('photoUploadWrap').classList.toggle('hidden', isYouth);
+      document.getElementById('testingCard').classList.toggle('hidden', String(state.targets.show_testing).toLowerCase() === 'false');
+
+      const latestFeedback = [...state.checkIns].reverse().find(c => c.coach_feedback)?.coach_feedback;
+      document.getElementById('coachFeedbackBox').textContent = latestFeedback || 'No feedback posted yet.';
+
+      renderWeekStrip();
+      loadSelectedDayForm();
+      renderLiftSelect();
+      renderRecentTests();
+      renderVault();
+      renderCharts();
+    }
+
+    function renderWeekStrip() {
+      const strip = document.getElementById('weekStrip');
+      strip.innerHTML = '';
+      const now = new Date();
+      const dayOfWeek = (now.getDay() + 6) % 7;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - dayOfWeek);
+      const todayStr = toISO(now);
+
+      let liftsCount = 0, cardioCount = 0, mobCount = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const iso = toISO(d);
+        const row = state.dailyLog.find(r => String(r.date) === iso);
+        if (row) {
+          if (String(row.trained).toLowerCase() === 'true' || row.trained === true) liftsCount++;
+          if (String(row.cardio_done).toLowerCase() === 'true' || row.cardio_done === true) cardioCount++;
+          if (String(row.mobility_done).toLowerCase() === 'true' || row.mobility_done === true) mobCount++;
+        }
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day-btn' + (iso === state.selectedDate ? ' active' : '');
+        btn.disabled = iso > todayStr;
+        btn.innerHTML = `<div>${d.toLocaleDateString(undefined, { weekday: 'short' })}</div><strong>${d.getDate()}</strong>`;
+        btn.onclick = () => { state.selectedDate = iso; renderWeekStrip(); loadSelectedDayForm(); };
+        strip.appendChild(btn);
+      }
+      document.getElementById('stapleTally').textContent =
+        `This Week: ${liftsCount} Trained · ${cardioCount} Cardio · ${mobCount} Mobility`;
+      document.getElementById('editingBanner').textContent =
+        state.selectedDate === todayStr ? `Editing Today (${state.selectedDate})` : `Viewing/Editing Past Day (${state.selectedDate})`;
+    }
+
+    function syncStapleUI() {
+      document.getElementById('toggleTrained').classList.toggle('active', state.trained);
+      document.getElementById('toggleCardio').classList.toggle('active', state.cardioDone);
+      document.getElementById('toggleMobility').classList.toggle('active', state.mobilityDone);
+      document.getElementById('cardioDetails').classList.toggle('show', state.cardioDone);
+    }
+
+    function loadSelectedDayForm() {
+      const row = state.dailyLog.find(r => String(r.date) === state.selectedDate) || {};
+      document.getElementById('dailyWeight').value = row.weight_lbs ?? '';
+      document.getElementById('dailySteps').value = row.steps ?? '';
+      document.getElementById('dailySleep').value = row.sleep_hrs ?? '';
+      document.getElementById('dailyEnergy').value = row.energy ?? '';
+      document.getElementById('dailyProtein').value = row.protein_g ?? '';
+      document.getElementById('dailyWater').value = row.water_oz ?? '';
+      document.getElementById('dailyNotes').value = row.notes ?? '';
+      document.getElementById('dailyCardioMin').value = row.cardio_min ?? '';
+      document.getElementById('dailyCardioType').value = row.cardio_type ?? '';
+      state.trained = String(row.trained).toLowerCase() === 'true' || row.trained === true;
+      state.cardioDone = String(row.cardio_done).toLowerCase() === 'true' || row.cardio_done === true;
+      state.mobilityDone = String(row.mobility_done).toLowerCase() === 'true' || row.mobility_done === true;
+      syncStapleUI();
+
+      const habits = String(row.youth_habits || '').split(',').map(s => s.trim()).filter(Boolean);
+      state.youthHabits = new Set(habits);
+      document.querySelectorAll('#youthHabitChips .chip').forEach(ch => ch.classList.toggle('active', state.youthHabits.has(ch.dataset.habit)));
+    }
+
+    function renderLiftSelect() {
+      const sel = document.getElementById('liftSelect');
+      sel.innerHTML = state.primaryLifts.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+      update1RMPreview();
+    }
+
+    function update1RMPreview() {
+      const w = Number(document.getElementById('liftWeight').value) || 0;
+      const r = Number(document.getElementById('liftReps').value) || 0;
+      const est = w && r ? Math.round(w * (1 + r / 30)) : '—';
+      document.getElementById('est1rmPreview').textContent = `Est. 1RM: ${est}${est === '—' ? '' : ' lbs'}`;
+    }
+
+    function renderRecentTests() {
+      const box = document.getElementById('recentTestsList');
+      const items = [...state.testingLog].reverse().slice(0, 4);
+      if (!items.length) { box.innerHTML = '<div class="sub">No test results logged yet.</div>'; return; }
+      box.innerHTML = items.map(t =>
+        `<div class="file-item"><div><strong>${escapeHtml(t.test_name)}</strong> <span class="sub">(${escapeHtml(t.date || '')})</span></div><strong>${escapeHtml(t.result)} ${escapeHtml(t.unit || '')}</strong></div>`
+      ).join('');
+    }
+
+    function updateConditionals() {
+      const adh = Number(document.getElementById('ciAdherence').value);
+      const stress = Number(document.getElementById('ciStress').value);
+      const sleep = Number(document.getElementById('ciSleep').value);
+      document.getElementById('condAdherence').classList.toggle('show', adh > 0 && adh < 80);
+      document.getElementById('condStress').classList.toggle('show', stress >= 7);
+      document.getElementById('condSleep').classList.toggle('show', sleep > 0 && sleep <= 5);
+    }
+
+    function openInAppViewer(title, type, url) {
+      document.getElementById('viewerTitle').textContent = title;
+      const body = document.getElementById('viewerBody');
+      if (type === 'image') {
+        body.innerHTML = `<img class="viewer-img" src="${escapeHtml(url)}" alt="${escapeHtml(title)}" />`;
+      } else {
+        body.innerHTML = `<iframe class="viewer-frame" src="${escapeHtml(url)}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+      }
+      document.getElementById('viewerModal').classList.add('show');
+    }
+
+    function renderVault() {
+      const defBox = document.getElementById('defaultResourcesList');
+      defBox.innerHTML = DEFAULT_RESOURCES.map((r, i) => `
+        <div class="file-item">
+          <div><strong>${escapeHtml(r.title)}</strong></div>
+          <button type="button" class="ghost" data-def-idx="${i}">View</button>
+        </div>
+      `).join('');
+      defBox.querySelectorAll('button[data-def-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const r = DEFAULT_RESOURCES[Number(btn.dataset.defIdx)];
+          const url = r.type === 'youtube' ? `https://www.youtube.com/embed/${r.youtubeId}` : r.url;
+          openInAppViewer(r.title, r.type, url);
+        };
+      });
+
+      const box = document.getElementById('vaultList');
+      if (!state.vaultFiles.length) {
+        box.innerHTML = '<div class="sub">No personal Drive files yet.</div>';
+        return;
+      }
+      box.innerHTML = state.vaultFiles.map((f, i) => `
+        <div class="file-item">
+          <div><strong>${escapeHtml(f.name)}</strong><div class="sub">${escapeHtml(f.updatedAt || '')}</div></div>
+          <div class="row">
+            <button type="button" class="ghost" data-vault-idx="${i}">Preview</button>
+            <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="sub">↗</a>
+          </div>
+        </div>
+      `).join('');
+      box.querySelectorAll('button[data-vault-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const f = state.vaultFiles[Number(btn.dataset.vaultIdx)];
+          const isImg = String(f.mimeType || '').startsWith('image/');
+          openInAppViewer(f.name, isImg ? 'image' : 'pdf', isImg ? f.url : (f.previewUrl || f.url));
+        };
+      });
+    }
+
+    function drawLineChart(svgId, values) {
+      const svg = document.getElementById(svgId);
+      const clean = values.map(v => Number(v)).filter(v => !Number.isNaN(v) && v > 0);
+      if (clean.length < 2) {
+        svg.innerHTML = '<text x="300" y="80" text-anchor="middle" fill="#64748b" font-size="14">Log more entries to render trend</text>';
+        return;
+      }
+      const min = Math.min(...clean), max = Math.max(...clean);
+      const span = (max - min) || 1;
+      const pts = clean.map((v, i) => {
+        const x = 30 + (i / (clean.length - 1)) * 540;
+        const y = 125 - ((v - min) / span) * 95;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `
+        <polyline fill="none" stroke="#2563eb" stroke-width="3" points="${pts}" />
+        <text x="30" y="20" fill="#64748b" font-size="11">Min: ${min} · Max: ${max}</text>
+      `;
+    }
+
+    function renderCharts() {
+      const m1 = document.getElementById('chart1Metric').value;
+      drawLineChart('chart1Svg', state.dailyLog.map(r => r[m1]));
+      const m2 = document.getElementById('chart2Metric').value;
+      drawLineChart('chart2Svg', state.liftsLog.map(r => r[m2]));
+    }
+
+    // Events
+    document.querySelectorAll('#bottomNav button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#bottomNav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      };
+    });
+
+    document.getElementById('backToTodayBtn').onclick = () => { state.selectedDate = toISO(new Date()); renderWeekStrip(); loadSelectedDayForm(); };
+    document.getElementById('toggleTrained').onclick = () => { state.trained = !state.trained; syncStapleUI(); };
+    document.getElementById('toggleCardio').onclick = () => { state.cardioDone = !state.cardioDone; syncStapleUI(); };
+    document.getElementById('toggleMobility').onclick = () => { state.mobilityDone = !state.mobilityDone; syncStapleUI(); };
+
+    document.querySelectorAll('#youthHabitChips .chip').forEach(ch => {
+      ch.onclick = () => {
+        const h = ch.dataset.habit;
+        if (state.youthHabits.has(h)) state.youthHabits.delete(h); else state.youthHabits.add(h);
+        ch.classList.toggle('active');
+      };
+    });
+
+    document.querySelectorAll('#readinessChips .chip').forEach(ch => {
+      ch.onclick = () => {
+        document.querySelectorAll('#readinessChips .chip').forEach(c => c.classList.remove('active'));
+        ch.classList.add('active');
+        state.readiness = ch.dataset.r;
+      };
+    });
+
+    ['liftWeight', 'liftReps'].forEach(id => document.getElementById(id).addEventListener('input', update1RMPreview));
+    ['ciAdherence', 'ciStress', 'ciSleep'].forEach(id => document.getElementById(id).addEventListener('input', updateConditionals));
+    ['chart1Metric', 'chart2Metric'].forEach(id => document.getElementById(id).addEventListener('change', renderCharts));
+
+    document.getElementById('saveDailyBtn').onclick = async () => {
+      const entry = {
+        date: state.selectedDate,
+        weight_lbs: document.getElementById('dailyWeight').value,
+        steps: document.getElementById('dailySteps').value,
+        sleep_hrs: document.getElementById('dailySleep').value,
+        energy: document.getElementById('dailyEnergy').value,
+        protein_g: document.getElementById('dailyProtein').value,
+        water_oz: document.getElementById('dailyWater').value,
+        trained: state.trained,
+        cardio_done: state.cardioDone,
+        cardio_min: state.cardioDone ? document.getElementById('dailyCardioMin').value : '',
+        cardio_type: state.cardioDone ? document.getElementById('dailyCardioType').value : '',
+        mobility_done: state.mobilityDone,
+        youth_habits: Array.from(state.youthHabits),
+        notes: document.getElementById('dailyNotes').value
+      };
+      const idx = state.dailyLog.findIndex(r => String(r.date) === entry.date);
+      if (idx >= 0) state.dailyLog[idx] = { ...state.dailyLog[idx], ...entry }; else state.dailyLog.push(entry);
+      renderWeekStrip();
+      renderCharts();
+      await API.post('logDaily', entry);
+    };
+
+    document.getElementById('saveLiftBtn').onclick = async () => {
+      const w = Number(document.getElementById('liftWeight').value) || 0;
+      const r = Number(document.getElementById('liftReps').value) || 0;
+      const entry = {
+        date: toISO(new Date()),
+        lift_name: document.getElementById('liftSelect').value,
+        readiness: state.readiness,
+        weight_lbs: w,
+        reps: r,
+        rpe: document.getElementById('liftRpe').value,
+        est_1rm: w && r ? Math.round(w * (1 + r / 30)) : '',
+        volume_load: w && r ? Math.round(w * r) : ''
+      };
+      state.liftsLog.push(entry);
+      renderCharts();
+      await API.post('logLift', entry);
+    };
+
+    document.getElementById('saveTestBtn').onclick = async () => {
+      const [test_name, unit] = document.getElementById('testSelect').value.split('|');
+      const result = document.getElementById('testResult').value;
+      if (!result) return;
+      const entry = {
+        date: toISO(new Date()),
+        test_name,
+        result,
+        unit,
+        notes: document.getElementById('testNotes').value
+      };
+      state.testingLog.push(entry);
+      renderRecentTests();
+      document.getElementById('testResult').value = '';
+      document.getElementById('testNotes').value = '';
+      await API.post('logTest', entry);
+    };
+
+    document.getElementById('saveCheckInBtn').onclick = async () => {
+      const file = document.getElementById('ciPhoto').files[0];
+      let photoBase64 = '', photoMime = '';
+      if (file) {
+        photoMime = file.type || 'image/jpeg';
+        photoBase64 = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = reject;
+          fr.readAsDataURL(file);
+        });
+      }
+      await API.post('logCheckIn', {
+        week_ending: toISO(new Date()),
+        adherence_pct: document.getElementById('ciAdherence').value,
+        stress: document.getElementById('ciStress').value,
+        sleep: document.getElementById('ciSleep').value,
+        energy: document.getElementById('ciEnergy').value,
+        low_adherence_reason: document.getElementById('ciAdherenceReason').value,
+        stress_source: document.getElementById('ciStressSource').value,
+        sleep_routine_goal: document.getElementById('ciSleepGoal').value,
+        biggest_win: document.getElementById('ciWin').value,
+        photoBase64,
+        photoMime
+      });
+      alert('Check-in submitted!');
+    };
+
+    // Modals & Auth
+    document.getElementById('openVaultBtn').onclick = () => document.getElementById('vaultModal').classList.add('show');
+    document.getElementById('closeVaultBtn').onclick = () => document.getElementById('vaultModal').classList.remove('show');
+    document.getElementById('closeViewerBtn').onclick = () => {
+      document.getElementById('viewerModal').classList.remove('show');
+      document.getElementById('viewerBody').innerHTML = '';
+    };
+    document.getElementById('lockBtn').onclick = () => {
+      document.getElementById('pinClientId').value = state.clientId;
+      document.getElementById('pinModal').classList.add('show');
+    };
+    document.getElementById('demoModeBtn').onclick = () => {
+      state.demo = true;
+      document.getElementById('pinModal').classList.remove('show');
+      setSyncPill('Demo Mode', true);
+      applyPayload(loadDemo());
+    };
+    document.getElementById('pinSubmitBtn').onclick = async () => {
+      state.clientId = document.getElementById('pinClientId').value.trim();
+      state.pin = document.getElementById('pinCode').value.trim();
+      state.demo = false;
+      localStorage.setItem('ma_client_id', state.clientId);
+      sessionStorage.setItem('ma_pin', state.pin);
+      try {
+        const data = await API.load();
+        document.getElementById('pinModal').classList.remove('show');
+        setSyncPill('Live Sync', false);
+        applyPayload(data);
+      } catch (e) {
+        document.getElementById('pinError').textContent = e.message;
+      }
+    };
+
+    if (IS_PREVIEW) {
+      const bar = document.getElementById('previewBar');
+      bar.classList.add('show');
+      bar.querySelectorAll('.chip').forEach(ch => {
+        ch.onclick = () => {
+          state.clientType = ch.dataset.type;
+          state.demo = true;
+          applyPayload(loadDemo());
+        };
+      });
+    }
+
+    updateConditionals();
+    if (state.clientId && state.pin) {
+      API.load().then(d => { setSyncPill('Live Sync', false); applyPayload(d); }).catch(() => {
+        document.getElementById('pinClientId').value = state.clientId;
+        document.getElementById('pinModal').classList.add('show');
+      });
+    } else if (state.clientId) {
+      document.getElementById('pinClientId').value = state.clientId;
+      document.getElementById('pinModal').classList.add('show');
+      applyPayload(loadDemo());
+      setSyncPill('Demo Mode', true);
+    } else {
+      applyPayload(loadDemo());
+      setSyncPill('Demo Mode', true);
+    }
+  </script>
+</body>
+</html>
